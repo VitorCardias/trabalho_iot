@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard da Estufa Inteligente</title>
+    <style>
+        /* CSS para estilizar a página */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f0f2f5;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: #1a73e8;
+        }
+
+        #status-conexao {
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-top: -10px;
+        }
+
+        .status-conectado { color: #34a853; }
+        .status-desconectado { color: #ea4335; }
+
+        main {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            max-width: 1000px;
+        }
+
+        .card {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            padding: 25px;
+            text-align: center;
+            min-width: 220px;
+        }
+
+        .card h2 {
+            margin-top: 0;
+            color: #5f6368;
+            font-size: 1.2em;
+        }
+
+        .card .valor {
+            font-size: 2.5em;
+            font-weight: 600;
+            color: #1a73e8;
+        }
+        
+        .unidade {
+            font-size: 1.2em;
+            color: #5f6368;
+            margin-left: 5px;
+        }
+        
+        .status-bomba {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8em;
+            font-weight: 600;
+        }
+
+        .status-dot {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-right: 10px;
+            background-color: #ccc;
+        }
+
+        .ligada {
+            color: #34a853;
+        }
+
+        .desligada {
+            color: #ea4335;
+        }
+
+        .ligada .status-dot { background-color: #34a853; }
+        .desligada .status-dot { background-color: #ea4335; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Estufa Inteligente - Dashboard</h1>
+        <p id="status-conexao" class="status-desconectado">Conectando ao broker...</p>
+    </header>
+
+    <main>
+        <div class="card">
+            <h2>Temperatura</h2>
+            <p class="valor">
+                <span id="temperatura-valor">--</span><span class="unidade">°C</span>
+            </p>
+        </div>
+
+        <div class="card">
+            <h2>Umidade do Ar</h2>
+            <p class="valor">
+                <span id="umidade-ar-valor">--</span><span class="unidade">%</span>
+            </p>
+        </div>
+
+        <div class="card">
+            <h2>Umidade do Solo</h2>
+            <p class="valor">
+                <span id="umidade-solo-valor">--</span><span class="unidade">%</span>
+            </p>
+        </div>
+
+        <div class="card">
+            <h2>Estado da Bomba</h2>
+            <div id="bomba-estado" class="status-bomba desligada">
+                <div class="status-dot"></div>
+                <span id="bomba-texto">--</span>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+
+    <script>
+        // --- CONFIGURAÇÕES DO MQTT ---
+        const BROKER_URL = 'wss://test.mosquitto.org:8081';
+        
+        // Tópicos que queremos "escutar"
+        const TOPICOS = [
+            'estufa/sensor/temperatura',
+            'estufa/sensor/umidade_ar',
+            'estufa/sensor/umidade_solo',
+            'estufa/atuador/bomba/estado'
+        ];
+
+        // --- ELEMENTOS DA PÁGINA ---
+        const statusConexaoEl = document.getElementById('status-conexao');
+        const temperaturaEl = document.getElementById('temperatura-valor');
+        const umidadeArEl = document.getElementById('umidade-ar-valor');
+        const umidadeSoloEl = document.getElementById('umidade-solo-valor');
+        const bombaEstadoEl = document.getElementById('bomba-estado');
+        const bombaTextoEl = document.getElementById('bomba-texto');
+
+        // --- LÓGICA DO CLIENTE MQTT ---
+        console.log('Iniciando cliente MQTT...');
+        
+        // Cria a conexão com o broker
+        const client = mqtt.connect(BROKER_URL);
+
+        // Função executada quando a conexão é bem-sucedida
+        client.on('connect', () => {
+            console.log('Conectado ao broker MQTT com sucesso!');
+            statusConexaoEl.textContent = 'Conectado';
+            statusConexaoEl.className = 'status-conectado';
+
+            // Inscreve-se em todos os tópicos da nossa lista
+            client.subscribe(TOPICOS, (err) => {
+                if (!err) {
+                    console.log('Inscrito com sucesso nos tópicos:', TOPICOS.join(', '));
+                } else {
+                    console.error('Erro ao se inscrever:', err);
+                }
+            });
+        });
+
+        // Função executada toda vez que uma mensagem chega de um dos tópicos inscritos
+        client.on('message', (topic, message) => {
+            const valor = message.toString();
+            console.log(`Mensagem recebida - Tópico: ${topic}, Valor: ${valor}`);
+
+            // Atualiza o elemento correto na página com base no tópico da mensagem
+            switch (topic) {
+                case 'estufa/sensor/temperatura':
+                    temperaturaEl.textContent = valor;
+                    break;
+                case 'estufa/sensor/umidade_ar':
+                    umidadeArEl.textContent = valor;
+                    break;
+                case 'estufa/sensor/umidade_solo':
+                    umidadeSoloEl.textContent = valor;
+                    break;
+                case 'estufa/atuador/bomba/estado':
+                    bombaTextoEl.textContent = valor;
+                    // Atualiza a classe para mudar a cor (verde/vermelho)
+                    if (valor.toUpperCase() === 'LIGADA') {
+                        bombaEstadoEl.className = 'status-bomba ligada';
+                    } else {
+                        bombaEstadoEl.className = 'status-bomba desligada';
+                    }
+                    break;
+            }
+        });
+
+        // Funções para lidar com erros e reconexão
+        client.on('error', (err) => {
+            console.error('Erro de conexão:', err);
+            statusConexaoEl.textContent = 'Erro de Conexão';
+            statusConexaoEl.className = 'status-desconectado';
+            client.end();
+        });
+
+        client.on('reconnect', () => {
+            console.log('Tentando reconectar...');
+            statusConexaoEl.textContent = 'Reconectando...';
+            statusConexaoEl.className = 'status-desconectado';
+        });
+
+    </script>
+</body>
+</html>
