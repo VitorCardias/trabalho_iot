@@ -3,8 +3,8 @@
 #include <DHT.h>
 
 // --- Configurações de Rede ---
-const char* ssid = "ADM";
-const char* password = "@DM$1343";
+const char* ssid = "AMF-CORP";
+const char* password = "@MF$4515";
 
 // --- Configurações do MQTT ---
 const char* mqtt_server = "test.mosquitto.org";
