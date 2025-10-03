@@ -6,11 +6,7 @@ Este repositório contém o código de um sistema completo para monitorar e cont
 
 O sistema opera através de uma arquitetura desacoplada, onde cada componente tem uma responsabilidade clara. O fluxo de dados é o seguinte:
 
-[ESP32] -> [Broker MQTT] -> [Ponte Python] -> [Cloudflare]
-      |                |
-      |                -> [Dashboard HTML]
-      |                                   
-      <------------------ (Comandos Manuais)
+![alt text](image.png)
 
 ## 🧩 Componentes do Sistema
 
